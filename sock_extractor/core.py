@@ -20,6 +20,8 @@ from .product_specs import (
     _PREF_TYPE,
     candidate_specs,
     detect_material,
+    detect_size,
+    pick_spec,
     detect_style_length,
     resolve_spec,
     snap_height,
@@ -1595,11 +1597,13 @@ def detect_spec_from_pdf(pdf_path: str) -> dict:
     page = doc[0]
     text = page.get_text("text") or ""
     style, length = detect_style_length(text)
+    size = detect_size(text)
     material = detect_material(text) or _detect_material_from_drawings(page)
-    spec = resolve_spec(style, length, material)
+    spec = resolve_spec(style, length, material, size)
     return {
         "style": style,
         "length": length,
+        "size": size,
         "material": material,
         "spec": spec,
         "text_found": bool(text.strip()),
@@ -1636,7 +1640,7 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None)
         }
 
     style, length = detection["style"], detection["length"]
-    cands = candidate_specs(style, length)
+    cands = candidate_specs(style, length, detection["size"])
 
     # Proportional height from the flat-view artwork (used for disambiguation /
     # untabulated lengths). Computed once; tolerant of detection failure.
@@ -1651,18 +1655,17 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None)
     except Exception:
         prop_h = None
 
-    # Case 2/3: one or more tabulated candidates for this (style, length).
+    # Case 2/3: tabulated candidates for this (style, length, size), from the
+    # cheat sheet and the production bitmaps. The artwork's height picks one.
     if cands:
-        if len(cands) == 1:
-            spec = cands[0]
+        heights = {(c.width, c.height) for c in cands}
+        if len(heights) == 1:
             source = "auto"
         elif prop_h is not None:
-            spec = min(cands, key=lambda s: abs(s.height - prop_h))
             source = "auto (geometry-resolved)"
         else:
-            # No geometry to disambiguate: prefer material hint, else first.
-            spec = resolve_spec(style, length, detection["material"]) or cands[0]
             source = "auto (material-hint)"
+        spec = pick_spec(cands, prop_h, detection["material"])
         return {
             "width": spec.width, "height": spec.height, "spec": spec,
             "source": source, "detection": detection, "derived": False,

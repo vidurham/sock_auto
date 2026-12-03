@@ -42,7 +42,7 @@ python batch.py path/to/mockups/
 Results go to `output/batch/<name>/` with a `summary.csv`. Options:
 
 - `-o out/` chooses the output folder.
-- `--size "Athletic - Cotton & Wool/Crew"` forces a size.
+- `--size "Cotton Ribbed Athletic/Crew"` forces a size (add `/Adult Large`, `/Youth` etc. for other sizes; a wrong name lists every option).
 - `--pixel-stars` turns on the pixel-art stars.
 
 ## Accuracy check

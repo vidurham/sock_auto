@@ -22,7 +22,7 @@ python batch.py path/to/mockups/        # PDFs and/or PNG/JPG → output/batch/<
 | No toe | The scalloped toe below the toe line is cut off. |
 | Heel removed | The two half-ovals at the heel and the blue guide line are erased. A plain surround gets a flat fill in the body color. A patterned surround is continued from above and below. |
 | Width | Always 168 px = the full flat-view width, with the outline stroke trimmed. |
-| Height | Taken from the product spec table (`sock_extractor/product_specs.py`). If the product can't be read (for example on image mockups), the body's proportions are snapped to the nearest production height. These proportions came out at exactly 402 on all 5 example crews. |
+| Height | From the size table (`sock_extractor/product_specs.py`), which holds every row of the Custom Sock Lab cheat sheet (all product types, lengths and sizes: Adult Medium/Large/Small, Youth, Child, Toddler, with heel breaks and course ranges) plus the heights of the real production bitmaps where they disagree with the sheet. The style, length and size are read from the mockup text; the flat view's drawn height then picks between the candidates. Image mockups snap the body's proportions to the nearest production height. |
 | Colors | Exactly the swatch chips from the left column. Pixels snap to the nearest chip in CIELAB. Non-chip shading, such as Sedona's light-brown panels, folds into the nearest chip. |
 | Palette | Only chips the artwork actually uses. Written as a tight 8-bit BMP (palette size = number of colors). |
 
@@ -77,7 +77,8 @@ Size detection is correct on 27 of 30. The misses are Coffman (309 vs 310 for th
 - **Flat view at 1 pt = 1 px.** Every FLAT VIEW is drawn 168 pt wide, and its rect height is the bitmap height (crew 402.66 pt). The vector rect already excludes the cuff.
 - **Tints become a checkerboard.** A fine two-colour texture is rendered as a 1-px checkerboard, darker yarn on (row + col) even, as on ROWEL (+2.9%). It only fires where a whole 3×3 area is mixed, so other designs are unchanged.
 - **Image-only PDFs** (Toyota) are handled by the image extractor. The size comes from the body proportions, and the chips are found by circle shape.
-- **The real bitmaps follow the code's size table, not the cheat sheet.** For example: ankle 230, quarter 310 (one 309), nylon mini crew 372, OTC 550, knee high 614, ski 625.
+- **Cheat sheet vs real bitmaps.** Both are in the size table and the mockup's own flat-view height chooses. Where they disagree, the real bitmaps won on every example: athletic Ankle 230 (sheet 216), Quarter 310 (sheet 309; Coffman's designer used 309 for the same 310 artwork), nylon Mini Crew 372 (362), athletic OTC 550 (632 for cotton/nylon), Knee High 614 (604), dress Mini Crew 390 (380), dress OTC 450 (590), knit compression 543 (542). These rows are labelled "from production bitmaps" in the app.
+- **Width 120** for Child and Toddler crews, per the sheet.
 
 ### Designer rules tested and rejected (so nobody re-tries them blind)
 
