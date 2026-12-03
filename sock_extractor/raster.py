@@ -67,7 +67,8 @@ def _is_page(a: np.ndarray) -> np.ndarray:
 def _is_blue_line(a: np.ndarray) -> np.ndarray:
     a = a.astype(np.int16)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    return (b > 140) & (b - r > 70) & (b - g > 15)
+    # 50 not 70: some screenshots render the guide line paler, e.g. (140,184,206)
+    return (b > 140) & (b - r > 50) & (b - g > 15)
 
 
 def rgb_to_lab(rgb) -> np.ndarray:
