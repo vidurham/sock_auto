@@ -547,6 +547,16 @@ def main() -> None:
         ),
     )
 
+    sheet_sizes = st.checkbox(
+        "Use cheat sheet sizes",
+        value=False,
+        help=(
+            "Always build at the height in the Custom Sock Lab cheat sheet. Off: the "
+            "height the mockup is drawn at, which is what the designers' finished "
+            "bitmaps use where the two differ (e.g. athletic Ankle 230 vs sheet 216)."
+        ),
+    )
+
     pixel_stars = st.checkbox(
         "Pixel-art stars",
         value=False,
@@ -628,12 +638,14 @@ def main() -> None:
                             results.append(info)
                             continue
                         if size_choice == AUTO_SIZE:
-                            r = resolve_output_size(str(pdf_path))
+                            r = resolve_output_size(str(pdf_path), sheet_sizes=sheet_sizes)
                             tw, th = r["width"], r["height"]
                             size_label = (
                                 r["spec"].label if r["spec"]
                                 else f"Derived from artwork · {tw}×{th} px"
                             )
+                            if r.get("sheet_note"):
+                                size_label += f" — {r['sheet_note']}"
                             size_source = r["source"]
                         else:
                             tw, th = size_choice.width, size_choice.height

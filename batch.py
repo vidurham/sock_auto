@@ -41,6 +41,9 @@ def main(argv=None):
     ap.add_argument("-o", "--out", default=str(ROOT / "output" / "batch"))
     ap.add_argument("--pixel-stars", action="store_true",
                     help="draw small round dots as pixel-art plus/diamond stamps")
+    ap.add_argument("--sheet-sizes", action="store_true",
+                    help="always use the cheat-sheet height, even where the mockup "
+                         "and the designers' finished bitmaps use another one")
     ap.add_argument("--size", help='force a size, e.g. "Cotton Ribbed Athletic/Crew" or ".../Crew/Adult Large"')
     a = ap.parse_args(argv)
     forced = find_spec(a.size) if a.size else None
@@ -59,12 +62,14 @@ def main(argv=None):
     for f in files:
         job = out / f.stem
         try:
+            sheet_note = None
             if f.suffix.lower() == ".pdf":
                 if forced:
                     w, h, src = forced.width, forced.height, "manual"
                 else:
-                    r = resolve_output_size(str(f))
+                    r = resolve_output_size(str(f), sheet_sizes=a.sheet_sizes)
                     w, h, src = r["width"], r["height"], r["source"]
+                    sheet_note = r.get("sheet_note")
                 info = process_full_pdf(str(f), str(job), target_w=w, target_h=h, pixel_stars=a.pixel_stars)
             else:
                 info = process_image(str(f), str(job),
@@ -72,9 +77,12 @@ def main(argv=None):
                                      target_h=forced.height if forced else None)
                 w, h = info["target_w"], info["target_h"]
                 src = "manual" if forced else "auto (proportions)"
+            notes = ([sheet_note] if sheet_note else []) + list(info.get("notes", []))
             rows.append([f.name, "ok", f"{w}x{h}", src, info.get("method", ""),
-                         len(info["palette"]), info["bmp_path"], "; ".join(info.get("notes", []))])
+                         len(info["palette"]), info["bmp_path"], "; ".join(notes)])
             print(f"OK    {f.name:40s} {w}x{h}  {src}  [{info.get('method','')}]")
+            if sheet_note:
+                print(f"      note: {sheet_note}")
         except Exception as e:
             rows.append([f.name, "ERROR", "", "", "", "", "", str(e)])
             print(f"ERROR {f.name:40s} {e}")

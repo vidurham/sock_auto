@@ -42,6 +42,7 @@ python batch.py path/to/mockups/
 Results go to `output/batch/<name>/` with a `summary.csv`. Options:
 
 - `-o out/` chooses the output folder.
+- `--sheet-sizes` always builds at the cheat-sheet height (also a checkbox in the app). Without it, the height the mockup is drawn at is used, and any difference from the sheet is noted in the output and summary.csv.
 - `--size "Cotton Ribbed Athletic/Crew"` forces a size (add `/Adult Large`, `/Youth` etc. for other sizes; a wrong name lists every option).
 - `--pixel-stars` turns on the pixel-art stars.
 

@@ -24,6 +24,7 @@ from .product_specs import (
     pick_spec,
     detect_style_length,
     resolve_spec,
+    sheet_specs,
     snap_height,
 )
 
@@ -1656,7 +1657,8 @@ def detect_spec_from_pdf(pdf_path: str) -> dict:
     }
 
 
-def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None) -> dict:
+def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
+                        sheet_sizes: bool = False) -> dict:
     """Decide the output (width, height) for a PDF.
 
     Width is always 168. Height is chosen as follows:
@@ -1673,8 +1675,14 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None)
       5. Detection failed entirely — proportional height if the flat view was
          found, else DEFAULT_SPEC (Crew), flagged as a fallback.
 
+    sheet_sizes=True uses the cheat-sheet row for the detected style, length,
+    size and material even where the mockup is drawn at another height (the
+    artwork is stretched to fit). By default the drawn height picks between the
+    cheat sheet and the heights of the real production bitmaps.
+
     Returns: width, height, spec, source, detection, derived(bool),
-             proportional_height.
+             proportional_height, sheet_height (int|None) and sheet_note
+             (str|None, set when the result differs from the cheat sheet).
     """
     detection = detect_spec_from_pdf(pdf_path)
 
@@ -1711,11 +1719,25 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None)
             source = "auto (geometry-resolved)"
         else:
             source = "auto (material-hint)"
-        spec = pick_spec(cands, prop_h, detection["material"])
+        sheet = sheet_specs(style, length, detection["size"], detection["material"])
+        if sheet_sizes and sheet:
+            spec = pick_spec(sheet, prop_h, detection["material"])
+            source = "cheat sheet"
+        else:
+            spec = pick_spec(cands, prop_h, detection["material"])
+        sheet_h = pick_spec(sheet, prop_h, detection["material"]).height if sheet else None
+        note = None
+        if sheet_h is not None and sheet_h != spec.height:
+            note = (f"Cheat sheet says {sheet_h} px for this sock; built at {spec.height} px "
+                    f"because that is the height the mockup is drawn at. Use cheat sheet "
+                    f"sizes to build at {sheet_h} px.")
+        elif sheet_h is not None and prop_h is not None and abs(prop_h - sheet_h) > 2:
+            note = (f"Built at the cheat-sheet height {sheet_h} px; the mockup is drawn "
+                    f"at {prop_h:.0f} px, so the artwork is stretched to fit.")
         return {
             "width": spec.width, "height": spec.height, "spec": spec,
             "source": source, "detection": detection, "derived": False,
-            "proportional_height": prop_h,
+            "proportional_height": prop_h, "sheet_height": sheet_h, "sheet_note": note,
         }
 
     # Case 4/5: no tabulated size. Use the artwork proportion.

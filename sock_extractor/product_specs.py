@@ -202,7 +202,7 @@ def detect_style_length(text: str) -> tuple[str | None, str | None]:
         style = "compression"
     elif "DRESS CASUAL" in u or "FLAT KNIT" in u:
         style = "dress"
-    elif "ATHLETIC" in u or "HIKING" in u:
+    elif "ATHLETIC" in u or "HIKING" in u or "PERFORMANCE STYLE" in u:
         style = "athletic"
     elif "COOZIE" in u or "CAN COOLER" in u:
         style = "coozie"
@@ -303,6 +303,15 @@ def pick_spec(cands: list[ProductSpec], prop_h: float | None = None,
         return (round(shape, 3), mat, 0 if s.source == SHEET else 1)
 
     return min(cands, key=cost)
+
+
+def sheet_specs(style: str | None, length: str | None, size: str = MEDIUM,
+                material: str | None = None) -> list[ProductSpec]:
+    """Cheat-sheet rows for this sock, narrowed to the detected material."""
+    rows = [c for c in candidate_specs(style, length, size) if c.source == SHEET]
+    if material is not None:
+        rows = [c for c in rows if material in _MATERIALS.get(c.product_type, ())] or rows
+    return rows
 
 
 def snap_height(h: float, tol_frac: float = 0.04) -> int | None:
