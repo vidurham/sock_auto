@@ -79,6 +79,7 @@ Size detection is correct on 27 of 30. The misses are Coffman (309 vs 310 for th
 - **Image-only PDFs** (Toyota) are handled by the image extractor. The size comes from the body proportions, and the chips are found by circle shape.
 - **Cheat sheet vs real bitmaps.** Both are in the size table and the mockup's own flat-view height chooses. Where they disagree, the real bitmaps won on every example: athletic Ankle 230 (sheet 216), Quarter 310 (sheet 309; Coffman's designer used 309 for the same 310 artwork), nylon Mini Crew 372 (362), athletic OTC 550 (632 for cotton/nylon), Knee High 614 (604), dress Mini Crew 390 (380), dress OTC 450 (590), knit compression 543 (542). These rows are labelled "from production bitmaps" in the app.
 - **Width 120** for Child and Toddler crews, per the sheet.
+- **Hairline gaps between stripes are dropped.** A full-width 1-px row between two full-width bands, whose colour covers under half that row in the artwork, takes the neighbouring stripe's colour. This fixes Sometimes Running, whose PDF has a 0.33 pt white gap between the yellow and pink stripes. It is neutral on all 30 reference designs; the broader per-pixel version cost Kosmic Kitty 1.2%, so it stays limited to full-width rows.
 
 ### Designer rules tested and rejected (so nobody re-tries them blind)
 

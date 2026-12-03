@@ -1108,6 +1108,7 @@ def snap_and_downsample(
     equalize_stripes: bool = True,
     mirror_symmetry: bool = False,
     pixel_stars: bool = False,
+    drop_hairlines: bool = True,
 ) -> np.ndarray:
     """LAB nearest-color snap + mode pool to palette indices.
 
@@ -1158,6 +1159,8 @@ def snap_and_downsample(
 
     if equalize_stripes:
         _equalize_equal_width_stripes(result, nearest, H, target_h, W, P)
+    if drop_hairlines:
+        _drop_hairlines(result, nearest, P)
     _checkerboard_tints(result, nearest, palette, P)
     if mirror_symmetry:
         result = _mirror_symmetric_bands(result, P)
@@ -1165,6 +1168,44 @@ def snap_and_downsample(
         result = _pixel_art_dots(result, nearest)
     return result
 
+
+
+def _cell_coverage(nearest, shape, P):
+    """Fraction of each output pixel's high-res area held by each colour."""
+    H, W = nearest.shape
+    th, tw = shape
+    ys = (np.arange(H) * th // H).clip(0, th - 1)
+    xs = (np.arange(W) * tw // W).clip(0, tw - 1)
+    cell = (ys[:, None] * tw + xs[None, :]).ravel()
+    cnt = np.bincount(cell * P + nearest.ravel().astype(np.int64),
+                      minlength=th * tw * P).reshape(th, tw, P).astype(np.float32)
+    return cnt / np.maximum(cnt.sum(-1, keepdims=True), 1)
+
+
+def _drop_hairlines(result, nearest, P, max_cov: float = 0.5, full: float = 0.95) -> None:
+    """Remove full-width 1-px rows that are only a sliver in the artwork.
+
+    A gap of a fraction of a point between two stripes (Sometimes Running has
+    0.33 pt of white between its yellow and pink stripes) can win a whole pixel
+    row. A row that is one colour across >= ``full`` of the width, sits between
+    two full-width rows of other colours, and whose colour covers under
+    ``max_cov`` of that row in the artwork, takes the neighbour colour that
+    covers more of it. Only stripe gaps match this, so artwork is untouched.
+    """
+    cov = _cell_coverage(nearest, result.shape, P).mean(axis=1)   # (rows, P)
+    th, tw = result.shape
+    dom = np.full(th, -1)
+    for y in range(th):
+        c = np.bincount(result[y], minlength=P)
+        k = int(c.argmax())
+        if c[k] >= full * tw:
+            dom[y] = k
+    for y in range(1, th - 1):
+        c, a, b = dom[y], dom[y - 1], dom[y + 1]
+        if c < 0 or a < 0 or b < 0 or a == c or b == c or cov[y, c] >= max_cov:
+            continue
+        result[y, result[y] == c] = a if cov[y, a] >= cov[y, b] else b
+        dom[y] = a if cov[y, a] >= cov[y, b] else b
 
 
 def _checkerboard_tints(result, nearest, palette, P, mix_max: float = 0.85,
@@ -1363,6 +1404,11 @@ def _equalize_equal_width_stripes(result, nearest, H, target_h, W, P,
             j += 1
         bands.append([i, j - i, int(rowdom[i])])
         i = j
+    # Slivers under half an output pixel (hairline gaps between touching
+    # stripes) are not bands: drop them so the stripes either side still
+    # count as adjacent.
+    bands = [b for b in bands if b[1] * scale >= 0.5]
+    gap_tol = max(2.0, 0.5 / scale)
     n = len(bands)
     k = 0
     while k < n:
@@ -1373,7 +1419,7 @@ def _equalize_equal_width_stripes(result, nearest, H, target_h, W, P,
         g = [bands[k]]
         m = k + 1
         while m < n and (min_out <= bands[m][1] * scale <= max_out_px) and \
-                abs(bands[m][0] - (g[-1][0] + g[-1][1])) <= max(2.0, scale) and \
+                abs(bands[m][0] - (g[-1][0] + g[-1][1])) <= gap_tol and \
                 bands[m][1] <= equal_tol * g[-1][1] and g[-1][1] <= equal_tol * bands[m][1]:
             g.append(bands[m])
             m += 1
