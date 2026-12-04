@@ -42,6 +42,7 @@ from sock_extractor.product_specs import (
     DEFAULT_SPEC,
     DEFAULT_SPEC_INDEX,
     PRODUCT_SPECS,
+    SHEET,
     ProductSpec,
 )
 
@@ -537,33 +538,13 @@ def main() -> None:
     AUTO_SIZE = "__auto__"
     size_choice = st.selectbox(
         "Output size",
-        options=[AUTO_SIZE, *PRODUCT_SPECS],
+        options=[AUTO_SIZE, *(s for s in PRODUCT_SPECS if s.source == SHEET)],
         index=0,
         format_func=lambda s: "Auto-detect from each PDF (recommended)" if s == AUTO_SIZE else s.label,
         help=(
-            "Auto-detect reads the product type, length and flat-view proportions "
-            "from each PDF and picks the matching production size. Choose a specific "
-            "size to force it for every file."
-        ),
-    )
-
-    sheet_sizes = st.checkbox(
-        "Use cheat sheet sizes",
-        value=True,
-        help=(
-            "On (default): build at the height in the Custom Sock Lab cheat sheet. "
-            "Off: build at the height the mockup is drawn at, which some of the "
-            "designers' finished bitmaps use (e.g. athletic Ankle 230 vs sheet 216)."
-        ),
-    )
-
-    pixel_stars = st.checkbox(
-        "Pixel-art stars",
-        value=False,
-        help=(
-            "Draw small round dots as pixel-art plus/diamond shapes, the way the "
-            "designer did on Christian Encounter Ranch's star field. Leave off for "
-            "designs whose dots should stay round."
+            "Auto-detect reads the product type, length, size and material from each "
+            "PDF and uses that row of the Custom Sock Lab cheat sheet. Choose a "
+            "specific size to force it for every file."
         ),
     )
 
@@ -638,7 +619,7 @@ def main() -> None:
                             results.append(info)
                             continue
                         if size_choice == AUTO_SIZE:
-                            r = resolve_output_size(str(pdf_path), sheet_sizes=sheet_sizes)
+                            r = resolve_output_size(str(pdf_path))
                             tw, th = r["width"], r["height"]
                             size_label = (
                                 r["spec"].label if r["spec"]
@@ -656,7 +637,6 @@ def main() -> None:
                             str(job_dir),
                             target_w=tw,
                             target_h=th,
-                            pixel_stars=pixel_stars,
                         )
                         info["_basename"] = stem
                         info["target_w"], info["target_h"] = tw, th

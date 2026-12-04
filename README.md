@@ -30,8 +30,8 @@ Open the address it prints (usually http://localhost:8501). Then:
 2. Drop in PDFs or images and click **Process PDFs**.
 3. Download each BMP, or everything as a ZIP.
 
-**Edit bitmap** opens a pixel editor for touch-ups. **Pixel-art stars** is
-optional: it draws small round dots as plus/diamond shapes.
+**Edit bitmap** opens a pixel editor for touch-ups. Sizes always come from the
+Custom Sock Lab cheat sheet.
 
 ## Convert a whole folder (terminal)
 
@@ -42,9 +42,8 @@ python batch.py path/to/mockups/
 Results go to `output/batch/<name>/` with a `summary.csv`. Options:
 
 - `-o out/` chooses the output folder.
-- Sizes come from the Custom Sock Lab cheat sheet by default. `--drawn-sizes` (or unticking **Use cheat sheet sizes** in the app) builds at the height the mockup is drawn at instead; any difference from the sheet is noted in the output and summary.csv.
+- Sizes always come from the Custom Sock Lab cheat sheet. Where a mockup is drawn at another height, the artwork is stretched to fit and this is noted in the output and summary.csv.
 - `--size "Cotton Ribbed Athletic/Crew"` forces a size (add `/Adult Large`, `/Youth` etc. for other sizes; a wrong name lists every option).
-- `--pixel-stars` turns on the pixel-art stars.
 
 ## Accuracy check
 
