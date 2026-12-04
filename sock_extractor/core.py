@@ -1658,7 +1658,7 @@ def detect_spec_from_pdf(pdf_path: str) -> dict:
 
 
 def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
-                        sheet_sizes: bool = False) -> dict:
+                        sheet_sizes: bool = True) -> dict:
     """Decide the output (width, height) for a PDF.
 
     Width is always 168. Height is chosen as follows:
@@ -1675,10 +1675,11 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
       5. Detection failed entirely — proportional height if the flat view was
          found, else DEFAULT_SPEC (Crew), flagged as a fallback.
 
-    sheet_sizes=True uses the cheat-sheet row for the detected style, length,
-    size and material even where the mockup is drawn at another height (the
-    artwork is stretched to fit). By default the drawn height picks between the
-    cheat sheet and the heights of the real production bitmaps.
+    sheet_sizes=True (default) uses the cheat-sheet row for the detected style,
+    length, size and material, even where the mockup is drawn at another height
+    (the artwork is stretched to fit). sheet_sizes=False builds at the height
+    the mockup is drawn at, choosing between the cheat sheet and the heights of
+    the real production bitmaps.
 
     Returns: width, height, spec, source, detection, derived(bool),
              proportional_height, sheet_height (int|None) and sheet_note
@@ -1729,8 +1730,7 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
         note = None
         if sheet_h is not None and sheet_h != spec.height:
             note = (f"Cheat sheet says {sheet_h} px for this sock; built at {spec.height} px "
-                    f"because that is the height the mockup is drawn at. Use cheat sheet "
-                    f"sizes to build at {sheet_h} px.")
+                    f"to match the mockup drawing.")
         elif sheet_h is not None and prop_h is not None and abs(prop_h - sheet_h) > 2:
             note = (f"Built at the cheat-sheet height {sheet_h} px; the mockup is drawn "
                     f"at {prop_h:.0f} px, so the artwork is stretched to fit.")
@@ -1743,7 +1743,7 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
     # Case 4/5: no tabulated size. Use the artwork proportion.
     if prop_h is not None:
         width = 168
-        snapped = snap_height(prop_h)
+        snapped = snap_height(prop_h, sheet_only=sheet_sizes)
         if snapped is not None:
             height, source, derived = snapped, "auto-snapped", False
         else:
@@ -1761,7 +1761,7 @@ def resolve_output_size(pdf_path: str, override_spec: ProductSpec | None = None,
         from .raster import detect_flat_view, load_image
         g = detect_flat_view(load_image(pdf_path, dpi=150))
         prop_h = 168.0 * g.body_height / g.width
-        snapped = snap_height(prop_h, tol_frac=0.03)
+        snapped = snap_height(prop_h, tol_frac=0.03, sheet_only=sheet_sizes)
         if snapped is not None:
             return {
                 "width": 168, "height": snapped,

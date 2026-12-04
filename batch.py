@@ -41,9 +41,10 @@ def main(argv=None):
     ap.add_argument("-o", "--out", default=str(ROOT / "output" / "batch"))
     ap.add_argument("--pixel-stars", action="store_true",
                     help="draw small round dots as pixel-art plus/diamond stamps")
-    ap.add_argument("--sheet-sizes", action="store_true",
-                    help="always use the cheat-sheet height, even where the mockup "
-                         "and the designers' finished bitmaps use another one")
+    ap.add_argument("--drawn-sizes", action="store_true",
+                    help="build at the height the mockup is drawn at instead of the "
+                         "cheat-sheet height (the default)")
+    ap.add_argument("--sheet-sizes", action="store_true", help=argparse.SUPPRESS)  # now the default
     ap.add_argument("--size", help='force a size, e.g. "Cotton Ribbed Athletic/Crew" or ".../Crew/Adult Large"')
     a = ap.parse_args(argv)
     forced = find_spec(a.size) if a.size else None
@@ -67,7 +68,7 @@ def main(argv=None):
                 if forced:
                     w, h, src = forced.width, forced.height, "manual"
                 else:
-                    r = resolve_output_size(str(f), sheet_sizes=a.sheet_sizes)
+                    r = resolve_output_size(str(f), sheet_sizes=not a.drawn_sizes)
                     w, h, src = r["width"], r["height"], r["source"]
                     sheet_note = r.get("sheet_note")
                 info = process_full_pdf(str(f), str(job), target_w=w, target_h=h, pixel_stars=a.pixel_stars)

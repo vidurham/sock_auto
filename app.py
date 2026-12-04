@@ -549,11 +549,11 @@ def main() -> None:
 
     sheet_sizes = st.checkbox(
         "Use cheat sheet sizes",
-        value=False,
+        value=True,
         help=(
-            "Always build at the height in the Custom Sock Lab cheat sheet. Off: the "
-            "height the mockup is drawn at, which is what the designers' finished "
-            "bitmaps use where the two differ (e.g. athletic Ankle 230 vs sheet 216)."
+            "On (default): build at the height in the Custom Sock Lab cheat sheet. "
+            "Off: build at the height the mockup is drawn at, which some of the "
+            "designers' finished bitmaps use (e.g. athletic Ankle 230 vs sheet 216)."
         ),
     )
 

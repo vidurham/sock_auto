@@ -65,7 +65,7 @@ def run_one(args):
     W, H = gt_img.size
     res = {"name": pdf.stem[:40], "gt_h": H}
     try:
-        r = resolve_output_size(str(pdf))
+        r = resolve_output_size(str(pdf), sheet_sizes=False)
         res["auto_h"] = r["height"]
         th = H if mode == "gt" else r["height"]
         with tempfile.TemporaryDirectory() as td:

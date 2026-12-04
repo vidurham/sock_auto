@@ -436,7 +436,7 @@ def extract_bitmap(src, target_w: int = 168, target_h: int | None = None,
     prop_h = target_w * body.shape[0] / body.shape[1]
     if target_h is None:
         if known_heights is None:
-            from .product_specs import KNOWN_HEIGHTS as known_heights  # noqa: N811
+            from .product_specs import SHEET_HEIGHTS as known_heights  # noqa: N811
         target_h = snap_height(prop_h, known_heights)
     if palette is None:
         palette = detect_swatches(a)

@@ -8,11 +8,11 @@ Two sources, both kept in the table:
   bitmaps in ``finished_bit/`` where they disagree with the sheet (for example
   athletic Ankle is 230 in the real bitmaps, 216 on the sheet).
 
-Auto-detection does not have to pick a source up front. The mockup's FLAT VIEW
-is drawn at 1 pt = 1 px, so its height already says how tall the bitmap is. All
-specs matching the detected style, length and size are candidates, and the one
-whose shape is closest to the artwork wins (see ``pick_spec``). Material from
-the mockup only breaks ties between rows with the same height.
+The cheat sheet is the default: every mockup is built at the sheet row for its
+style, length, size and material (see ``resolve_output_size`` in core.py).
+The production-bitmap rows are used only when the sheet has no row for the
+sock, or when "match the mockup drawing" is chosen. In that mode the FLAT VIEW
+(drawn at 1 pt = 1 px) picks the row closest to its height.
 """
 
 from __future__ import annotations
@@ -164,6 +164,9 @@ DEFAULT_SPEC_INDEX = PRODUCT_SPECS.index(DEFAULT_SPEC)
 # All distinct full-width production heights: used to snap a height measured
 # from an image to an exact production value.
 KNOWN_HEIGHTS: tuple[int, ...] = tuple(sorted({s.height for s in PRODUCT_SPECS if s.width == 168}))
+# Cheat-sheet heights only: what image mockups snap to by default.
+SHEET_HEIGHTS: tuple[int, ...] = tuple(sorted({s.height for s in PRODUCT_SPECS
+                                               if s.width == 168 and s.source == SHEET}))
 
 
 # ---------------------------------------------------------------------------
@@ -314,11 +317,13 @@ def sheet_specs(style: str | None, length: str | None, size: str = MEDIUM,
     return rows
 
 
-def snap_height(h: float, tol_frac: float = 0.04) -> int | None:
-    """Snap a derived height to the nearest known production height within tol."""
-    if not KNOWN_HEIGHTS:
+def snap_height(h: float, tol_frac: float = 0.04, sheet_only: bool = True) -> int | None:
+    """Snap a derived height to the nearest production height within tol
+    (cheat-sheet heights only, unless sheet_only is False)."""
+    heights = SHEET_HEIGHTS if sheet_only else KNOWN_HEIGHTS
+    if not heights:
         return None
-    nearest = min(KNOWN_HEIGHTS, key=lambda k: abs(k - h))
+    nearest = min(heights, key=lambda k: abs(k - h))
     return nearest if abs(nearest - h) <= tol_frac * h else None
 
 
