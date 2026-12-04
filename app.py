@@ -450,7 +450,14 @@ def render_results(
                 mime="image/png",
                 key=f"col_{run_id}_{base}",
             )
-            st.image(col_bytes, width="stretch")
+            # Small preview: the crop is a tall strip, so size it by height
+            # (about 360 px tall at most). The download has the full size.
+            try:
+                cw, ch = Image.open(io.BytesIO(col_bytes)).size
+                col_w = int(max(80, min(200, 360 * cw / max(ch, 1))))
+            except Exception:
+                col_w = 120
+            st.image(col_bytes, width=col_w)
 
         if info.get("palette_path") and os.path.isfile(info["palette_path"]):
             with open(info["palette_path"], "rb") as f:
